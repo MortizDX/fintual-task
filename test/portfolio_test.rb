@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+require 'pry'
+require 'minitest/autorun'
+require_relative '../lib/stock'
+require_relative '../lib/portfolio'
+
+class PortfolioTest < Minitest::Test
+  def setup
+    @meta = Stock.new('META', 100.0)
+    @aapl = Stock.new('AAPL', 250.0)
+  end
+
+  def test_rebalance_buys_and_sells_correctly
+    # Current: $500 META (50%) + $500 AAPL (50%) = $1,000 total
+    # Target:  40% META ($400) + 60% AAPL ($600)
+    portfolio = Portfolio.new(
+      holdings: { @meta => 5, @aapl => 2 },
+      allocations: { @meta => 0.4, @aapl => 0.6 }
+    )
+
+    trades = portfolio.rebalance
+
+    assert_equal 2, trades.size
+    binding.pry
+    assert_equal trades[@meta], { 'status': 'sell', 'units': 1.0, 'amount': 100.0 }
+    assert_equal trades[@aapl], { status: 'buy', units: 0.4, amount: 100.0 }
+  end
+
+  def test_already_balanced_portfolio_returns_no_trades
+    portfolio = Portfolio.new(
+      holdings: { @meta => 4, @aapl => 2.4 }, # $400 META + $600 AAPL
+      allocations: { @meta => 0.4, @aapl => 0.6 }
+    )
+
+    assert_empty portfolio.rebalance
+  end
+
+  def test_sells_entire_position_if_not_in_target_allocations
+    googl = Stock.new('GOOGL', 150.0)
+    portfolio = Portfolio.new(
+      holdings: { @meta => 5, googl => 2 }, # $500 META + $300 GOOGL = $800
+      allocations: { @meta => 1.0 }
+    )
+
+    trades = portfolio.rebalance
+
+    assert_includes trades, { status: 'sell', stock: 'GOOGL', units: 2.0, amount: 300.0 }
+    assert_includes trades, { status: 'buy', stock: 'META', units: 3.0, amount: 300.0 }
+  end
+
+  def test_raises_error_when_allocations_do_not_sum_to_one
+    assert_raises(ArgumentError) do
+      Portfolio.new(
+        holdings: { @meta => 5 },
+        allocations: { @meta => 0.5, @aapl => 0.3 }
+      )
+    end
+  end
+end
