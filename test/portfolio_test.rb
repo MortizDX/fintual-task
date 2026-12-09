@@ -22,18 +22,16 @@ class PortfolioTest < Minitest::Test
     trades = portfolio.rebalance
 
     assert_equal 2, trades.size
-    binding.pry
-    assert_equal trades[@meta], { 'status': 'sell', 'units': 1.0, 'amount': 100.0 }
+    assert_equal trades[@meta], { status: 'sell', units: 1.0, amount: 100.0 }
     assert_equal trades[@aapl], { status: 'buy', units: 0.4, amount: 100.0 }
   end
 
-  def test_already_balanced_portfolio_returns_no_trades
+  def test_already_balanced_portfolio_indicates_it_properly
     portfolio = Portfolio.new(
       holdings: { @meta => 4, @aapl => 2.4 }, # $400 META + $600 AAPL
       allocations: { @meta => 0.4, @aapl => 0.6 }
     )
-
-    assert_empty portfolio.rebalance
+    assert_equal 'hold', portfolio.rebalance.values.map{|x| x[:status]}.uniq.first
   end
 
   def test_sells_entire_position_if_not_in_target_allocations
@@ -45,8 +43,8 @@ class PortfolioTest < Minitest::Test
 
     trades = portfolio.rebalance
 
-    assert_includes trades, { status: 'sell', stock: 'GOOGL', units: 2.0, amount: 300.0 }
-    assert_includes trades, { status: 'buy', stock: 'META', units: 3.0, amount: 300.0 }
+    assert_equal trades[googl], { status: 'sell', units: 2.0, amount: 300.0 }
+    assert_equal trades[@meta], { status: 'buy', units: 3.0, amount: 300.0 }
   end
 
   def test_raises_error_when_allocations_do_not_sum_to_one

@@ -35,16 +35,16 @@ class Portfolio
     output = {}
     all_stocks.each do |stock|
       # current total for the amount of that stock we hold
-      holding_total = stock.current_price * @holdings[stock]
+      holding_total = stock.current_price * @holdings.fetch(stock, 0)
       # destined total according to the input of stock alocations percentage
-      allocation_total = current_total * @allocations[stock]
+      allocation_total = current_total * @allocations.fetch(stock, 0)
 
 
       diff = allocation_total - holding_total
 
       output[stock] = {}
       if diff.zero?
-        output[stock][:status] = 'hold'
+        output[stock] = { status: 'hold' }
         next
       end
 
@@ -52,9 +52,11 @@ class Portfolio
 
       # if the allocation total it's more than the current, 
       # we need to buy more to match that 
-      output[stock][:status] = diff.positive? ? 'buy' : 'sell'
-      output[stock][:units] = new_shares.abs.to_f
-      output[stock][:amount] = diff.abs.to_f
+      output[stock] = {
+        status: diff.positive? ? 'buy' : 'sell',
+        units: new_shares.abs.to_f,
+        amount: diff.abs.to_f
+      }
     end
 
     output
