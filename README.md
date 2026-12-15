@@ -1,3 +1,9 @@
+### How to run
+```ruby main.rb```
+
+Additionaly, to check the tests:
+`ruby test/portfolio_test.rb`
+
 ### Problem description
 From fintual:
 > You’re building a portfolio management module, part of a personal investments and trading app

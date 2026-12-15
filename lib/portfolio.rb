@@ -14,7 +14,16 @@ class Portfolio
   end
 
   def to_s
-    "current holdings: #{@holdings.map{|k,v| "#{k} (#{k.current_price.to_f}): #{v.to_f}"}}"
+    output = ["Stock | Current holdings | Indiv. Price | Allocations"]
+    max_length = all_stocks.max{|x| x.symbol.length}
+    all_stocks.each do |stock|
+      output << "#{stock} | #{@holdings[stock].to_f} | #{stock.current_price.to_f} | #{@allocations[stock].to_f*100}%"
+    end
+    output.join("\n")
+  end
+
+  def all_stocks
+    @all_stocks ||= (@holdings.keys + @allocations.keys).uniq
   end
 
   def total_value
@@ -30,13 +39,11 @@ class Portfolio
     current_total = total_value
     return if current_total.zero?
 
-    all_stocks = (@holdings.keys + @allocations.keys).uniq
-
     output = {}
     all_stocks.each do |stock|
       # current total for the amount of that stock we hold
       holding_total = stock.current_price * @holdings.fetch(stock, 0)
-      # destined total according to the input of stock alocations percentage
+      # destined total according to the stock allocation percentage
       allocation_total = current_total * @allocations.fetch(stock, 0)
 
 
@@ -50,11 +57,11 @@ class Portfolio
 
       new_shares = diff/stock.current_price
 
-      # if the allocation total it's more than the current, 
-      # we need to buy more to match that 
+      # if the allocation total it's more than the current total, 
+      # then we need to buy more to match that value
       output[stock] = {
         status: diff.positive? ? 'buy' : 'sell',
-        units: new_shares.abs.to_f,
+        shares: new_shares.abs.to_f,
         amount: diff.abs.to_f
       }
     end
